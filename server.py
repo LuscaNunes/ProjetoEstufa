@@ -342,12 +342,22 @@ DIST_DIR = BASE_DIR / "dist"
 if DIST_DIR.exists() and (DIST_DIR / "index.html").exists():
     logger.info(f"Servindo frontend a partir da pasta de build: {DIST_DIR}")
     app.mount("/assets", StaticFiles(directory=str(DIST_DIR / "assets")), name="assets")
-    if (DIST_DIR / "imagens").exists():
-        app.mount("/imagens", StaticFiles(directory=str(DIST_DIR / "imagens")), name="imagens")
+    
+    # Monta a pasta de imagens (seja no dist ou na raiz)
+    img_dir = DIST_DIR / "imagens" if (DIST_DIR / "imagens").exists() else BASE_DIR / "imagens"
+    if img_dir.exists():
+        app.mount("/imagens", StaticFiles(directory=str(img_dir)), name="imagens")
     
     @app.get("/", include_in_schema=False)
     def serve_spa():
-        return FileResponse(str(DIST_DIR / "index.html"))
+        return FileResponse(
+            str(DIST_DIR / "index.html"),
+            headers={
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache",
+                "Expires": "0"
+            }
+        )
 else:
     # Servir arquivos locais de desenvolvimento
     if (BASE_DIR / "imagens").exists():
@@ -357,7 +367,14 @@ else:
     def serve_root():
         index_file = BASE_DIR / "index.html"
         if index_file.exists():
-            return FileResponse(str(index_file))
+            return FileResponse(
+                str(index_file),
+                headers={
+                    "Cache-Control": "no-cache, no-store, must-revalidate",
+                    "Pragma": "no-cache",
+                    "Expires": "0"
+                }
+            )
         return {"message": "Servidor da Estufa rodando. Construa o frontend com 'npm run build' ou inicie o Vite."}
 
 if __name__ == "__main__":
